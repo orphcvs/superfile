@@ -201,6 +201,19 @@ func (m *Model) RenderWithPath(
 		return renderDirectoryPreview(r, itemPath, contentHeight), kittyClear
 	}
 
+	// before the thumbnail generator, it would show PDFs as images
+	if converter := isDocumentFile(itemPath); converter != "" && converter != "plaintext" {
+		content, err := getDocumentTextContent(itemPath, converter, contentHeight,
+			m.hasPdftotext, m.hasPandoc)
+		if err != nil {
+			slog.Error("Document text preview failed", "error", err, "converter", converter, "path", itemPath)
+			// fall back to the normal preview
+		} else {
+			r.AddLines(content)
+			return r.Render() + clearCmd
+		}
+	}
+
 	if m.thumbnailGenerator != nil && m.thumbnailGenerator.SupportsExt(ext) {
 		thumbnailPath, err := m.thumbnailGenerator.GetThumbnailOrGenerate(itemPath)
 		if err != nil {
